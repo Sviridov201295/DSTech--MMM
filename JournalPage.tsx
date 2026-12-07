@@ -130,10 +130,6 @@ function PrintDocument({ view, generated }: { view: JournalView; generated: stri
     <div className="print-title"><h1>ЖУРНАЛ РАБОТЫ РУДНОТЕРМИЧЕСКОЙ ПЕЧИ</h1>{!view.outgoing && <strong>Черновик</strong>}</div>
     <ShiftFacts view={view}/>
     <JournalTable view={view}/>
-    {!!view.legacyEntries.length && <section>
-      <h3>Записи по прежнему расписанию</h3>
-      <JournalTable view={{ ...view, entries: view.legacyEntries }}/>
-    </section>}
     <NoteSections view={view} printing/>
     <div className="signature-grid">
       <p>Смену сдал: {view.outgoing ? view.name(view.outgoing.authorId) + ' · ' + stamp(view.outgoing.at) : '____________________'}<br/>Подпись: ____________________</p>
@@ -269,12 +265,6 @@ export function JournalPage({ view, prior, profile, current, action }: { view: J
           render={renderCell}/>
       </div>
     </section>
-    {!!view.legacyEntries.length && <details className="panel">
-      <summary>Записи по прежнему расписанию</summary>
-      <div className="table-scroll" tabIndex={0} aria-label="Записи по прежнему расписанию">
-        <JournalTable view={{ ...view, entries: view.legacyEntries }} render={renderCell}/>
-      </div>
-    </details>}
     <section className="panel">
       <div className="section-heading"><h2>Примечания</h2>{addNotes && <button className="button" onClick={() => open({ type: 'note' })}><Plus size={17}/> Добавить примечание</button>}</div>
       <NoteSections view={view}/>
