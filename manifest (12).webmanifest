@@ -1,0 +1,16 @@
+{
+  "id": "./",
+  "name": "DSTech Project A.M.M.",
+  "short_name": "DSTech A.M.M.",
+  "description": "Электронный сменный журнал руднотермической печи",
+  "lang": "ru",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f7f8fa",
+  "theme_color": "#f7f8fa",
+  "icons": [
+    { "src": "cassette-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "cassette-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
