@@ -125,6 +125,33 @@ describe('Локальные журналы', () => {
     await service.close(journalId, 'Передано.', 'Остальные интервалы ещё не истекли.')
   })
 
+  it('даёт ответственному исправить закрытый интервал с обязательной причиной', async () => {
+    const journalId = await service.create('2026-11-27', 'day', crew, 0)
+    await service.accept(journalId, 'Смена принята.', false)
+    const [first, second] = await database.journal_entries.where('journalId').equals(journalId).sortBy('at')
+    const journal = (await database.journals.get(journalId))!
+    const other = (await database.employees.toArray()).find(person => person.id !== journal.responsibleId)!
+    current = '2026-11-27T10:59:59'
+    await service.saveCell(journalId, first.id, 'ore', 0, null)
+    await expect(service.correct(journalId, first.id, 'ore', 5, 0, 'Сверка.')).rejects.toThrow('ещё не закрыт')
+    current = '2026-11-27T11:00:00'
+    await expect(service.correct(journalId, second.id, 'ore', 5, null, 'Сверка.')).rejects.toThrow('ещё не закрыт')
+    await expect(service.correct(journalId, first.id, 'ore', 5, 0, '   ')).rejects.toThrow('причину')
+    await service.updateSettings({ profileId: other.id })
+    await expect(service.correct(journalId, first.id, 'ore', 5, 0, 'Сверка.')).rejects.toThrow('ответственного')
+    expect(await database.audit_logs.count()).toBe(0)
+    await service.updateSettings({ profileId: journal.responsibleId })
+    await service.correct(journalId, first.id, 'ore', 5, 0, 'Сверка.')
+    await expect(service.correct(journalId, first.id, 'ore', 6, 0, 'Другая сверка.')).rejects.toThrow('уже исправлена')
+
+    await restore(await backupText(database), database)
+    expect(await database.journals.get(journalId)).toMatchObject({ status: 'active' })
+    expect(await database.journal_entries.get(first.id)).toMatchObject({ values: { ore: 5 } })
+    expect(await database.audit_logs.toArray()).toMatchObject([{
+      entryId: first.id, field: 'ore', before: 0, after: 5, authorId: journal.responsibleId, reason: 'Сверка.',
+    }])
+  })
+
   it('добавляет, сохраняет и удаляет дополнительную дневную запись', async () => {
     const journalId = await service.create('2026-11-27', 'day', crew, 0)
     await service.accept(journalId, 'Смена принята.', false)

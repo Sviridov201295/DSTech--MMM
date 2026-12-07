@@ -94,8 +94,14 @@ export function parseBackup(text: string): Data {
   unique(data.missing_data_reasons, row => row.journalId, 'missing_data_reasons')
   for (const row of data.missing_data_reasons) valid(journals.get(row.journalId)?.status === 'closed', 'Причина относится к незавершённой смене.')
   for (const row of data.audit_logs) {
-    valid(journals.get(row.journalId)?.status === 'closed' && entries.get(row.entryId)?.journalId === row.journalId
+    const journal = journals.get(row.journalId)
+    const entry = entries.get(row.entryId)
+    valid(journal && journal.status !== 'ready' && entry?.journalId === row.journalId
       && employees.has(row.authorId) && row.before !== row.after, 'Некорректная история исправлений.')
+    if (journal.status === 'active') {
+      const deadline = recordingDeadline(shifts.get(journal.shiftId)!, entry)
+      valid(deadline && almaty(new Date(row.at)) >= deadline && row.authorId === journal.responsibleId, 'Некорректное исправление за закрытый интервал.')
+    }
   }
   const profile = data.settings[0]?.profileId
   valid(!profile || employees.has(profile), 'Настройки ссылаются на отсутствующий профиль.')

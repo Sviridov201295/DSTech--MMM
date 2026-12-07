@@ -216,16 +216,17 @@ export function JournalPage({ view, prior, profile, current, action }: { view: J
       return <button className="text-button entry-reason" aria-label={'Указать причину за ' + period}
         onClick={() => open({ type: 'missed', entry, period })}>Указать причину</button>
     }
-    return <small>Закрыт</small>
+    return <small>{responsible ? 'Закрыт · правки с причиной' : 'Закрыт'}</small>
   }
   function renderCell(entry: Entry, field: Field, label: string) {
     const changes = view.audit.some(change => change.entryId === entry.id && change.field === field)
     const named = time(entry.at) + ' · ' + label
     const end = deadlines.get(entry.id)
+    const canCorrect = (closed && profile) || (active && responsible && end && current >= end)
     if (active && responsible && (!end || (entry.at <= current && current < end))) return <CellInput value={entry.values[field]} label={named} editState={editState}
       save={(next, expected) => journals.saveCell(id, entry.id, field, next, expected)}/>
     return <div className="read-cell">
-      {closed && profile ? <button className="cell-button" aria-label={'Исправить ' + named} title={'Исправить ' + named}
+      {canCorrect ? <button className="cell-button" aria-label={'Исправить ' + named} title={'Исправить ' + named}
         onClick={() => open({ type: 'correct', entry, field })}>{displayValue(entry.values[field]) || '—'}</button>
         : <span>{displayValue(entry.values[field]) || '—'}</span>}
       {changes && <button className="history-indicator" aria-label={'История ' + named} title={'История ' + named}
@@ -253,7 +254,7 @@ export function JournalPage({ view, prior, profile, current, action }: { view: J
         <div className="save-state muted" role="status">{pending ? 'Сохранение…' : saveError ? 'Ошибка сохранения' : 'Сохранено'} · {stamp(journal.updatedAt)}</div></div>
         <div className="actions">
           {canAddEntry && <button className="button" onClick={() => open({ type: 'extra' })}><Plus size={17}/> Добавить запись</button>}
-          {closed && <button className="button" onClick={() => open({ type: 'history' })}><History size={17}/> История исправлений</button>}
+          {(closed || view.audit.length > 0) && <button className="button" onClick={() => open({ type: 'history' })}><History size={17}/> История исправлений</button>}
         </div>
       </div>
       {saveError && <div className="alert error table-error" role="alert">{saveError} <button className="text-button" onClick={() => setSaveError('')}>Закрыть</button></div>}
@@ -310,7 +311,7 @@ export function JournalPage({ view, prior, profile, current, action }: { view: J
     {dialog?.type === 'note' && <Modal title="Добавить примечание" close={hide}>
       <ActionForm label="Сохранить примечание" close={hide} disabled={!text.trim()} act={() => journals.addNote(id, text)}>{textField('Текст примечания')}</ActionForm>
     </Modal>}
-    {dialog?.type === 'correct' && <Modal title="Исправить архивную запись" close={hide}>
+    {dialog?.type === 'correct' && <Modal title={closed ? 'Исправить архивную запись' : 'Исправить запись закрытого интервала'} close={hide}>
       <ActionForm label="Сохранить исправление" close={hide} disabled={!reason.trim()} act={() => journals.correct(id, dialog.entry.id, dialog.field, parseValue(text), dialog.entry.values[dialog.field], reason)}>
         <p>{shortDate(dialog.entry.at)} · {time(dialog.entry.at)} · {columns.find(column => column.key === dialog.field)?.label}</p>
         <p className="muted">Текущее значение: {displayValue(dialog.entry.values[dialog.field]) || 'Пусто'}</p>

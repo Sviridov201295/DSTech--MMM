@@ -234,16 +234,22 @@ export class JournalService {
 
   correct(id: string, entryId: string, field: Field, input: Value, expected: Value, why: string) {
     return this.transaction(async () => {
-      await this.requireJournal(id, 'closed')
-      const authorId = await this.actor()
+      const journal = await this.database.journals.get(id)
+      if (!journal || journal.status === 'ready') throw new Error('Журнал изменился. Проверьте его текущий статус.')
+      const authorId = journal.status === 'active' ? await this.responsible(journal) : await this.actor()
       const reason = requiredText(why, 'Укажите причину исправления.')
       const entry = await this.database.journal_entries.get(entryId)
       if (!entry || entry.journalId !== id) throw new Error('Строка недоступна.')
+      const at = this.clock()
+      if (journal.status === 'active') {
+        const shift = (await this.database.shifts.get(journal.shiftId))!
+        const deadline = recordingDeadline(shift, entry)
+        if (!deadline || almaty(new Date(at)) < deadline) throw new Error('Интервал ещё не закрыт для заполнения.')
+      }
       const before = entry.values[field]
       const after = value.parse(input)
       if (before !== expected) throw new Error('Ячейка уже исправлена. Откройте её заново.')
       if (before === after) throw new Error('Новое значение совпадает с текущим.')
-      const at = this.clock()
       await this.database.audit_logs.add({ id: uuid(), journalId: id, entryId, field, before, after, at, authorId, reason })
       entry.values[field] = after
       await this.database.journal_entries.put(entry)

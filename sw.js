@@ -1,6 +1,6 @@
 const prefix = 'dstech-amm:' + self.registration.scope + ':'
-const cacheName = prefix + 'd941f6fea6040b69-journal-view'
-const assets = ["assets/index-yzCEUbSt.css","assets/index.vite-BV0Obppc-journal-view.js","cassette-192.png","cassette-512.png","cassette.svg","index.html","manifest.webmanifest"].map(path => new URL(path, self.registration.scope).href)
+const cacheName = prefix + '18cf8310aab0b31a'
+const assets = ["assets/index-yzCEUbSt.css","assets/index.vite-C2MSk_5H.js","cassette-192.png","cassette-512.png","cassette.svg","index.html","manifest.webmanifest"].map(path => new URL(path, self.registration.scope).href)
 const index = new URL('index.html', self.registration.scope).href
 
 self.addEventListener('install', event => {
